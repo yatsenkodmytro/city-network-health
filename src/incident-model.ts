@@ -1,13 +1,13 @@
 import { type NetworkNode } from './data';
 export const columns = [
-  { value: 'id', label: 'Node', required: true }, { value: 'neighborhood', label: 'Location' },
+  { value: 'id', label: 'Node', required: true },
   { value: 'status', label: 'Severity', required: true }, { value: 'affected', label: 'Affected' },
-  { value: 'latency', label: 'Latency' }, { value: 'duration', label: 'Duration' },
-  { value: 'loss', label: 'Packet loss' }, { value: 'utilization', label: 'Utilization' },
+  { value: 'duration', label: 'Duration' }, { value: 'loss', label: 'Packet loss' },
+  { value: 'latency', label: 'Latency' }, { value: 'utilization', label: 'Utilization' },
   { value: 'subscribers', label: 'Subscribers' }, { value: 'start', label: 'Started' },
 ] as const;
 export type Column = typeof columns[number]['value'];
-export const defaultColumns: Column[] = ['id', 'neighborhood', 'status', 'affected', 'latency', 'duration'];
+export const defaultColumns: Column[] = ['id', 'status', 'affected', 'duration', 'loss', 'latency', 'utilization'];
 export type Sort = { key: Column; direction: 'ascending' | 'descending' };
 export const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 export function matches(node: NetworkNode, query: string) {
