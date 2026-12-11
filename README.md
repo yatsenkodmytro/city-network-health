@@ -63,5 +63,5 @@ Browser validation covers desktop, tablet and mobile layouts, keyboard menus, se
 - Pagination offers 10, 25, or 50 rows, accurate filtered counts, and previous/next controls. Twelve incidents demonstrate a second page; this remains a small client-side prototype, not a large-data backend.
 - Severity and Location remain labeled; the Columns icon has an accessible name and tooltip.
 - A dismissible three-step first-visit tour explains the map, filtering/sorting, and columns. Replay using the help icon.
-- Needs attention highlights the highest-impact critical node; node insights separate observed changes, subscriber impact, and checks to investigate. No AI service is connected.
+- Node insights separate observed changes, subscriber impact, and checks to investigate. No AI service is connected.
 - Mobile uses a navigation drawer and a sticky header that hides on downward scrolling and returns on upward scrolling. Keyboard focus, open navigation, and the tour keep it visible. Reduced-motion preferences are respected.
