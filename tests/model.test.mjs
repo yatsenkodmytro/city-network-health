@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+const load = async path => import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'));
+const { nodes, history } = await load('../src/data.ts');
+const { matches, sortNodes, diagnostics } = await load('../src/incident-model.ts');
+const incidents = nodes.filter(n => n.incident);
+
+test('summary matches actual incident impact', () => {
+  assert.equal(nodes.filter(n => n.status === 'critical').length, 2);
+  assert.equal(nodes.reduce((sum,n) => sum + n.affected, 0), 3240);
+  assert.equal(nodes.reduce((sum,n) => sum + n.subscribers, 0), 248850);
+  for (const n of nodes) assert.ok(n.affected <= n.subscribers);
+});
+test('soft search ignores case, spaces and ID punctuation and supports multiple terms', () => {
+  const downtown = nodes.find(n => n.id === 'BK-042');
+  for (const q of ['bk042', 'BK 042', 'down BROOK', 'bk-042 downtown', '  ']) assert.ok(matches(downtown,q), q);
+  assert.ok(!matches(downtown,'bk031'));
+  assert.ok(!matches(downtown,'Williamsburg'));
+});
+test('default severity ordering and numeric sorts are stable without mutating input', () => {
+  const original = incidents.map(n => n.id);
+  assert.deepEqual(sortNodes(incidents,{key:'status',direction:'ascending'}).map(n => n.id), ['BK-042','BK-031','BK-017','BK-056']);
+  assert.deepEqual(sortNodes(incidents,{key:'affected',direction:'ascending'}).map(n => n.affected), [160,420,980,1680]);
+  assert.deepEqual(sortNodes(incidents,{key:'duration',direction:'descending'}).map(n => n.id), ['BK-056','BK-017','BK-042','BK-031']);
+  assert.deepEqual(incidents.map(n => n.id),original);
+});
+test('history ranges end at current metrics and diagnostics remain coherent', () => {
+  for (const n of nodes) {
+    for (const range of ['1h','24h','7d']) assert.equal(history(n,range).at(-1),n.latency);
+    const d=diagnostics(n);
+    assert.ok(Math.abs(d.throughput / d.capacity * 100 - d.utilization) < 1e-9);
+    if(n.incident) assert.ok(d.duration >= 26);
+  }
+  assert.notDeepEqual(history(nodes[0],'1h'),history(nodes[0],'7d'));
+});

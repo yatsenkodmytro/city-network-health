@@ -1,59 +1,59 @@
 # City Network Health
 
-A responsive, single-screen broadband operations prototype for a fictional Brooklyn network. React 19, TypeScript, Vite, Tailwind CSS 4, Lucide icons, and MapLibre GL JS.
+[Open the dashboard](https://yatsenkodmytro.github.io/city-network-health/)
 
-## Run locally
+A responsive broadband operations prototype built with React 19, TypeScript, Vite, Tailwind CSS 4, Lucide, and MapLibre GL JS. The single screen represents a fictional Brooklyn network; one workspace Demo badge identifies the environment without repeating disclaimers throughout the interface.
 
-Requires Node.js 20.19+ (22 LTS recommended) and npm or pnpm.
+## Local development
 
-```sh
-npm install
-npm run dev
-```
-
-Open the URL printed by Vite. Alternatively use `pnpm install` and `pnpm dev` (a pnpm lockfile is provided).
+Requires Node.js 22 and pnpm 11.25.0 (declared in package.json).
 
 ```sh
-npm run build
-npm run preview
+pnpm install
+pnpm dev
+pnpm test
+pnpm build
+pnpm preview
 ```
 
-The production site is generated in `dist/`. Serve it over HTTP, rather than opening index.html directly.
+Alternatively, use `npm install`, `npm run dev`, `npm test`, and `npm run build`. The production site is generated in `dist/`; serve it over HTTP rather than opening index.html directly.
 
 ## Interactions
 
-- Pan and zoom a real MapLibre map; reset its extent with the location button.
-- Select any of 18 accessible node markers or an incident row to inspect its status, subscriber impact, latency, packet loss, and history. Selection is shared across map, list, and drawer.
-- Close details with the close button, Escape, or backdrop. The native modal traps focus and returns it to the triggering control.
-- Filter incidents by critical/degraded severity, reset filters, and expand the initial three incidents to all four.
-- Change the performance-history range (1 hour, 24 hours, 7 days). It changes the chart; current health metrics intentionally remain the fixed snapshot.
-- Change the area selector to focus the map on North Brooklyn. Citywide totals remain citywide.
-- Expand incident details for a suggested operational next step.
-
-Navigation destinations outside Overview are intentionally noninteractive and identified as outside prototype scope on hover. The avatar represents a demo identity, not authentication.
-
-## Data model
-
-`src/data.ts` holds 18 fictional nodes: 14 healthy, 2 degraded, 2 critical. Affected subscribers total **3,240** (1,680 + 980 + 420 + 160). Total subscribers are **248,850**. Availability is defined as subscribers without current service impact / total subscribers, yielding **98.7%** after rounding. This is a point-in-time, subscriber-weighted demo measure, not historical uptime. All timestamps use a fixed December 11, 2026, 14:32 EST snapshot. The historical chart is illustrative generated data.
+- Sidebar buttons have hover, focus, pressed, and selected states. They intentionally change selection without navigating: this is a one-screen prototype.
+- The real map supports pan, zoom, resetting the extent, selecting any of 18 nodes, and focusing North Brooklyn. Selecting an incident reveals the same node and diagnostic drawer. Map selection reveals the matching incident if it was hidden by filters or pagination; closing the drawer retains selection.
+- All dropdowns use a shared styled menu with arrow-key navigation, Home/End, Enter/Space selection, Escape dismissal, outside-click dismissal, and radio/checkbox semantics.
+- Search matches IDs and neighborhoods as you type, ignores case, spaces and punctuation, combines multiple query terms, and highlights matches. Search is scoped to incidents, not healthy nodes.
+- Multiple severity and location filters combine with search. Values within a filter use OR; filter groups use AND. Applied chips can be removed individually, or reset together. No-results messaging provides recovery.
+- Every visible table column is sortable. The default is severity (critical first), then affected subscriber count descending. Only the sorted header shows an arrow; screen readers receive aria-sort. Mobile cards have equivalent sort controls.
+- The Columns menu saves preferences locally. Node and Severity remain visible. Optional columns include packet loss, utilization, total subscribers, and incident start. Reset restores the default six columns.
+- Latency sparklines follow the selected history range (1 hour / 24 hours / 7 days). History ends at each node's current metric and rises after the associated incident starts. The same range applies to latency and loss charts in the drawer; current KPIs remain the fixed snapshot.
+- Node details include affected share, target comparisons, latency/loss charts, uplink utilization and capacity, failover status, 30-day node uptime, incident priority, a suggested next action, and event timeline. Healthy nodes receive a health assessment.
+- Light/dark theme follows the system preference initially, then saves the user's choice. Map styles, charts, menus, statuses, and the modal use the selected palette.
 
 ## Responsive and accessibility decisions
 
-Desktop: compact rail, three KPI cards, broad map, incident table, right-side modal sheet. Tablet: smaller rail and padding with the same clear hierarchy. Mobile: compact top navigation, urgent KPIs first, full-width availability summary, stacked incident cards, and full-screen details. Status uses symbols and text in addition to color. Includes semantic sections, labels, visible focus, skip navigation, native modal focus management, map loading/error messaging, and a no-results component.
+Desktop uses a compact rail, three KPIs, broad map, sortable table, and right modal sheet. Tablet reduces padding and contains any optional-column overflow inside the table. Mobile uses compact navigation, urgent KPIs first, incident cards honoring column choices, and a full-screen details sheet. Semantic table headers, visible focus, text and symbols for status, a skip link, native modal focus management, and loading/error/empty states support accessible use. Menus remain within the viewport; chart SVGs include meaningful accessible labels.
 
-## Map and limitations
+## Data and limitations
 
-MapLibre renders OpenFreeMap Positron vector tiles for quiet cartography. Attribution remains visible: [OpenStreetMap](https://www.openstreetmap.org/copyright) and [OpenFreeMap](https://openfreemap.org/) / OpenMapTiles. The basemap uses the public, credential-free OpenFreeMap style. Tile access requires internet and WebGL; incident data and details do not. Verify provider terms and service capacity before any commercial production rollout. No API credentials, authentication, backend, or real telemetry are used.
+`src/data.ts` holds 18 fictional nodes: 14 healthy, 2 degraded, 2 critical. Affected subscribers total **3,240** (1,680 + 980 + 420 + 160); total subscribers are **248,850**. Availability is the share without current subscriber impact, **98.7%**, not historical uptime. All data uses the December 11, 2026, 14:32 EST snapshot. Capacity, failover, uptime, history, and events are deterministic demo values, not real telemetry. No backend, authentication, dispatching, or live refresh is included.
 
-## Vercel
+MapLibre uses public OpenFreeMap Positron/Dark styles. The map retains attribution to [OpenFreeMap](https://openfreemap.org/), OpenMapTiles, and [OpenStreetMap](https://www.openstreetmap.org/copyright). Map tiles require internet and WebGL; incident data and details do not. MapLibre is isolated in its own bundle; Vite reports a non-blocking bundle-size warning.
 
-Import this directory into Vercel, choose the Vite preset, use `pnpm build` (or `npm run build`), and set the output directory to `dist`. No environment variables are needed. `vercel.json` includes static deployment configuration. The prototype has no client-side routes requiring rewrites.
+## Deployment
 
-## Structure
+GitHub Pages is configured to use GitHub Actions. `.github/workflows/deploy.yml` installs locked dependencies, runs the model tests and production build, then publishes on each push to `main`. Relative asset paths support repository URLs and custom domains. Vercel is also supported through `vercel.json`, with `dist` as the output directory. No environment variables are required.
 
-- `src/main.tsx`: navigation, KPI cards, MapLibre markers, status badges, incident rows, filtering, accessible details drawer, and SVG chart.
-- `src/data.ts`: typed demo dataset and history generator.
-- `src/styles.css`: design tokens, component styling, and responsive breakpoints (768 / 1200 px).
+## Components and validation
 
-## GitHub Pages
+- `src/main.tsx`: screen layout, navigation, KPI summary, theme state.
+- `src/NetworkMap.tsx`: interactive map, markers, selection, theme switching.
+- `src/Incidents.tsx`: search, filters, chips, sorting, column settings, table/cards.
+- `src/DetailsDrawer.tsx`: detailed diagnostics and incident timeline.
+- `src/charts.tsx`: sparklines and performance charts.
+- `src/ui.tsx`: accessible menus, status indicators, saved preferences.
+- `src/incident-model.ts`: search normalization, sorting, diagnostic calculations.
+- `tests/model.test.mjs`: KPI consistency, soft search, numeric/severity sorting, and history/diagnostic consistency.
 
-A deployment workflow in `.github/workflows/deploy.yml` builds and publishes on each push to `main`. Set Settings → Pages → Source to **GitHub Actions**. Relative asset paths support both a repository URL and a custom domain. Intended public URL: https://yatsenkodmytro.github.io/city-network-health/.
+Browser validation covers desktop, tablet and mobile layouts, keyboard menus, search, combined filters, empty-state recovery, saved columns/themes, and drawer behavior.

@@ -5,4 +5,17 @@ const places: [string,string,number,number,Status,number,number,number][] = [
 export const nodes:NetworkNode[]=places.map(([id,neighborhood,lng,lat,status,affected,latency,loss],i)=>({id:`BK-${id}`,name:`${neighborhood} aggregation node`,neighborhood,lng,lat,status,affected,latency,loss,subscribers:10000+i*450,updated:'2026-12-11T14:32:00-05:00',...(status!=='healthy'?{incident:{id:`INC-${2104+i}`,start:['13:48','14:06','13:17','12:52'][i]+' EST',duration:['44 min','26 min','1 hr 15 min','1 hr 40 min'][i],description:i<2?'Sustained packet loss on the primary uplink is interrupting subscriber connectivity. Backup routing is active, but capacity is constrained.':'Elevated latency and intermittent packet loss detected during peak utilization. Subscriber connections remain active with reduced performance.'}}:{})}));
 export const format=(n:number)=>n.toLocaleString('en-US');
 export const snapshot='Dec 11, 2026 · 14:32 EST';
-export function history(node:NetworkNode,range:string){const scale=range==='1h'?1:range==='24h'?0.85:0.65;const values=Array.from({length:24},(_,i)=>Math.round(12+Math.sin(i*1.7)*3+(i>15?(node.latency-12)*(i-15)/8:0)*scale));values[23]=node.latency;return values;}
+export function history(node: NetworkNode, range: string) {
+  const windowMinutes = range === '1h' ? 60 : range === '24h' ? 1440 : 10080;
+  const start = node.incident ? Number(node.incident.start.slice(0, 2)) * 60 + Number(node.incident.start.slice(3, 5)) : 872;
+  const duration = 872 - start;
+  const values = Array.from({ length: 24 }, (_, i) => {
+    const minutesAgo = (23 - i) / 23 * windowMinutes;
+    const baseline = node.incident ? 12 : node.latency;
+    const variation = Math.sin(i * 1.7 + Number(node.id.slice(3))) * 2;
+    const escalation = node.incident && minutesAgo < duration ? (node.latency - baseline) * (0.55 + 0.45 * (1 - minutesAgo / duration)) : 0;
+    return Math.max(1, Math.round(baseline + variation + escalation));
+  });
+  values[23] = node.latency;
+  return values;
+}

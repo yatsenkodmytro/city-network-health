@@ -1,0 +1,15 @@
+import { history, type NetworkNode } from './data';
+export const rangeLabel = (range: string) => range === '1h' ? 'Last hour' : range === '24h' ? 'Last 24 hours' : 'Last 7 days';
+export function Sparkline({ node, range }: { node: NetworkNode; range: string }) {
+  const values = history(node, range);
+  const max = Math.max(40, ...values);
+  return <svg className={`sparkline spark-${node.status}`} viewBox="0 0 90 30" role="img" aria-label={`${node.id} latency, ${rangeLabel(range).toLowerCase()}, ${values[0]} to ${node.latency} ms`}><polyline points={values.map((v, i) => `${i * 86 / 23 + 2},${27 - v / max * 24}`).join(' ')} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><circle cx="88" cy={27 - node.latency / max * 24} r="2" fill="currentColor" /></svg>;
+}
+export function PerformanceChart({ node, range, metric = 'latency' }: { node: NetworkNode; range: string; metric?: 'latency' | 'loss' }) {
+  const values = history(node, range).map(v => metric === 'loss' ? Number((v / node.latency * node.loss).toFixed(2)) : v);
+  const threshold = metric === 'loss' ? 1 : 30;
+  const max = Math.max(threshold * 1.3, ...values) * 1.2;
+  const y = (v: number) => 110 - v / max * 96;
+  const points = values.map((v, i) => `${i * 300 / 23},${y(v)}`).join(' ');
+  return <div className="chart"><div className="chart-heading"><b>{metric === 'loss' ? 'Packet loss' : 'Latency'}</b><span>{rangeLabel(range)}</span></div><svg viewBox="-4 0 316 130" role="img" aria-label={`${metric === 'loss' ? 'Packet loss' : 'Latency'} history for ${node.id}. Current ${values[23]} ${metric === 'loss' ? 'percent' : 'milliseconds'}, target below ${threshold}.`}><path d="M0 20H300 M0 65H300 M0 110H300" className="chart-grid" fill="none" /><polygon points={`0,110 ${points} 300,110`} className="chart-fill" /><path d={`M0 ${y(threshold)}H300`} className="chart-threshold" strokeDasharray="4 4" /><polyline points={points} fill="none" className="chart-line" strokeWidth="2.5" strokeLinejoin="round" /><text x="300" y={Math.max(12, y(threshold) - 5)} textAnchor="end" className="chart-target">Target {threshold}{metric === 'loss' ? '%' : ' ms'}</text></svg><div className="chart-axis"><span>{range === '1h' ? '13:32' : range === '24h' ? 'Yesterday' : 'Dec 4'}</span><span>14:32 EST</span></div></div>;
+}
