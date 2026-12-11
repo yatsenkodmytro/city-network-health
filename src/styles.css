@@ -16,3 +16,24 @@
 @media(max-width:767px){.rail{display:none}.topbar{position:sticky;top:0;z-index:50;transition:transform .2s;gap:8px}.topbar.is-hidden{transform:translateY(-100%)}.mobile-menu-button{display:grid}.workspace-name{margin-right:auto}.account{gap:4px}.account .demo-tag{display:none}.tour-launch{width:34px;height:36px}.attention-summary{padding:14px;gap:10px;flex-wrap:wrap}.attention-summary>div{flex:1;min-width:180px}.attention-summary .text-button{margin-left:30px}.table-scroll{display:block}.mobile-sort,.mobile-incidents{display:none}.toolbar-menus{justify-content:flex-start}.toolbar-menus .menu-root{flex:none}.toolbar-menus>span{margin-left:auto}.toolbar-menus .menu-trigger{font-size:12px;padding-inline:10px;gap:6px}.toolbar-menus .menu-root:nth-child(2) .menu-panel{right:auto;left:-70px}.incident-table th:first-child,.incident-table td:first-child{min-width:148px;padding-left:12px;padding-right:10px}.node-identity small{max-width:105px}.incident-table .node-icon{display:none}.incident-table td{padding-block:17px}.pagination{gap:8px;justify-content:flex-end;width:100%}.table-footer{padding-block:14px}.tour-panel{right:16px;bottom:16px;padding:18px}.tour-highlight{border-width:2px}.node-link b{font-size:13px}}
 
 @media(prefers-reduced-motion:reduce){.topbar{transition:none}}
+/* Keep intrinsic grid/flex sizes inside the available dashboard width. */
+#root{width:100%;min-width:0}
+.shell{width:calc(100% - 96px);max-width:calc(100% - 96px)}
+main{width:100%}.topbar,.page-heading,.snapshot-line,.section-heading,.attention-summary,.incident-toolbar,.table-footer{min-width:0;max-width:100%}
+.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi,.page-heading>div,.section-heading>div,.attention-summary>div{min-width:0}
+.page-heading,.snapshot-line,.section-heading,.legend,.attention-summary{flex-wrap:wrap}
+.header-controls{max-width:100%}.header-controls .menu-trigger>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.table-frame,.table-scroll,.map-wrap{min-width:0;max-width:100%}
+.workspace-name{min-width:0}.account{flex-shrink:0}
+.tour-panel{background:#285bc4;border-color:#285bc4;color:#fff;max-height:calc(100dvh - 32px);overflow:auto}
+.tour-panel:focus{outline:none}.tour-panel .eyebrow,.tour-panel p,.tour-panel .text-button{color:#fff}
+.tour-panel .primary-button{background:transparent;border:1px solid #fff;color:#fff}
+.tour-panel .primary-button:hover{background:#ffffff20}.tour-panel button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+@media(max-width:1199px){.shell{width:calc(100% - 80px);max-width:calc(100% - 80px)}.workspace-sub{display:none}.workspace-separator{display:none}}
+@media(max-width:767px){
+ .shell{width:100%;max-width:100%}.header-controls,.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpi:last-child{grid-template-columns:minmax(0,1fr) auto}.attention-summary>div{min-width:0;flex:1 1 180px}
+ .workspace-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.toolbar-menus{min-width:0;flex-wrap:wrap}
+ .tour-panel{width:calc(100% - 32px);max-width:360px}
+}
+@media(max-width:359px){.header-controls{grid-template-columns:minmax(0,1fr)}.kpi{padding:14px 10px}.kpi:last-child{grid-template-columns:minmax(0,1fr)}.kpi:last-child strong{grid-column:1;grid-row:2}.kpi:last-child p{grid-row:3}.topbar{padding-inline:12px;gap:5px}}
