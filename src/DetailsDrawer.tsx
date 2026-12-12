@@ -1,25 +1,32 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Clock, MapPin, X, ShieldCheck, Activity, AlertCircle } from 'lucide-react';
-import { format, type NetworkNode } from './data';
+import { format, periodStats, type NetworkNode } from './data';
 import { diagnostics } from './incident-model';
-import { PerformanceChart } from './charts';
+import { PerformanceChart, HistoryRange } from './charts';
 import { StatusBadge } from './ui';
 const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-export function DetailsDrawer({ node, onClose, range }: { node: NetworkNode; onClose: () => void; range: string }) {
+export function DetailsDrawer({ node, onClose, range, onRangeChange }: { node: NetworkNode; onClose: () => void; range: string; onRangeChange: (value: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const d = diagnostics(node);
+  const stats = periodStats(node, range);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const close = () => { if (closing) return; if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { onClose(); return; } setClosing(true); closeTimer.current = setTimeout(onClose, 180); };
+  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement;
     const el = dialog.current;
     el?.showModal(); document.body.style.overflow = 'hidden';
     return () => { el?.close(); document.body.style.overflow = ''; previous?.focus(); };
   }, []);
-  return <dialog ref={dialog} className="drawer" onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose(); } }} aria-labelledby="detail-title"><div className="drawer-inner">
-    <div className="drawer-top"><span>NODE OVERVIEW</span><button className="icon-button" onClick={onClose} aria-label="Close node details"><X size={21} /></button></div>
+  return <dialog ref={dialog} className={`drawer ${closing ? 'is-closing' : ''}`} onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close(); } }} aria-labelledby="detail-title"><div className="drawer-inner">
+    <div className="drawer-top"><span>NODE OVERVIEW</span><button className="icon-button" onClick={close} aria-label="Close node details"><X size={21} /></button></div>
     <div className="node-title"><h2 id="detail-title">{node.id}</h2><StatusBadge status={node.status} /></div><p className="node-location"><MapPin size={16} />{node.neighborhood}</p><p className="node-type">Aggregation node · Brooklyn access network</p>
     <section className="node-insights" aria-label="Node insights"><h3>What changed</h3><p>{node.incident ? `Latency is now ${node.latency} ms versus a 30 ms target. Packet loss is ${node.loss}%; the incident began at ${node.incident.start}.` : 'Current latency and packet loss are within target.'}</p><h3>Impact</h3><p>{format(node.affected)} subscribers affected · {d.impact.toFixed(1)}% of this node’s subscribers.</p><h3>Next check</h3><p>{node.status === 'critical' ? 'Check backup capacity and primary-interface errors. Congestion or a physical-link fault are possible causes, not confirmed diagnoses.' : node.status === 'degraded' ? 'Inspect queue drops and compare traffic against capacity. Congestion is a hypothesis to verify.' : 'Continue monitoring; no active incident requires intervention.'}</p></section>
     <div className="impact"><div><span>Affected subscribers</span><strong>{format(node.affected)}<small> / {format(node.subscribers)}</small></strong></div><b className={node.status === 'healthy' ? 'text-healthy' : 'text-critical'}>{d.impact.toFixed(1)}% impacted</b><div className="impact-track"><span style={{ width: `${d.impact}%` }} /></div></div>
     <dl className="detail-metrics"><div><dt>Latency</dt><dd>{node.latency}<small> ms</small></dd><span className={node.latency > 30 ? 'metric-alert' : 'text-healthy'}>{node.latency > 30 ? `${(node.latency / 30).toFixed(1)}× target` : 'Within target'} · &lt;30 ms</span></div><div><dt>Packet loss</dt><dd>{node.loss}<small>%</small></dd><span className={node.loss > 1 ? 'metric-alert' : 'text-healthy'}>{node.loss > 1 ? 'Above threshold' : 'Within target'} · &lt;1%</span></div></dl>
+    <div className="chart-controls detail-chart-controls"><h3>Performance history</h3><HistoryRange range={range} onChange={onRangeChange} /></div>
+    <dl className="period-stats" aria-label="Selected period statistics"><div><dt>Average latency</dt><dd>{stats.averageLatency.toFixed(1)}<small> ms</small></dd></div><div><dt>Peak latency</dt><dd>{stats.peakLatency.toFixed(1)}<small> ms</small></dd></div><div><dt>Average packet loss</dt><dd>{stats.averageLoss.toFixed(2)}<small>%</small></dd></div></dl>
     <div className="diagnostic-charts"><PerformanceChart node={node} range={range} /><PerformanceChart node={node} range={range} metric="loss" /></div>
     <section className="diagnostic-section"><h3><Activity size={16} />Capacity & resilience</h3><div className="capacity-summary"><span>Uplink utilization</span><b>{d.utilization}%</b></div><div className={`capacity-track ${d.utilization > 85 ? 'over-threshold' : ''}`}><span style={{ width: `${d.utilization}%` }} /><i title="85% warning threshold" /></div><div className="capacity-note"><span>{d.throughput.toFixed(1)} / {d.capacity} Gbps</span><span>Warning at 85%</span></div><dl className="technical-list"><div><dt>Failover</dt><dd>{d.failover}</dd></div><div><dt>Node uptime · 30 days</dt><dd>{d.uptime}%</dd></div><div><dt>Last telemetry</dt><dd>14:32 EST · Dec 11</dd></div></dl></section>
     <section className="diagnostic-section"><h3>{node.incident ? <AlertCircle size={16} /> : <ShieldCheck size={16} />}{node.incident ? 'Incident assessment' : 'Health assessment'}</h3><p>{node.incident?.description || 'Latency, packet loss, and uplink utilization are within target. Backup routing is available; no intervention is required.'}</p>{node.incident && <><div className="incident-meta"><span>{node.incident.id}</span><span>Priority {node.status === 'critical' ? '1' : '2'}</span><span>Brooklyn NOC</span></div><div className="next-action"><b>Recommended next action</b><p>{node.status === 'critical' ? 'Verify spare capacity on the backup uplink, then inspect optical levels and errors on the primary interface. Escalate to transport engineering if loss persists.' : 'Review queue drops and peak utilization on the uplink. Rebalance traffic if latency stays above 30 ms; monitor packet loss before escalating.'}</p></div></>}</section>

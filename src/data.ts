@@ -5,17 +5,51 @@ const places: [string,string,number,number,Status,number,number,number][] = [
 export const nodes:NetworkNode[]=places.map(([id,neighborhood,lng,lat,status,affected,latency,loss],i)=>({id:`BK-${id}`,name:`${neighborhood} aggregation node`,neighborhood,lng,lat,status,affected,latency,loss,subscribers:10000+i*450,updated:'2026-12-11T14:32:00-05:00',...(status!=='healthy'?{incident:{id:`INC-${2104+i}`,start:['13:48','14:06','13:17','12:52','14:11','13:55','14:02','13:39','14:16','13:25','14:09','14:20'][i]+' EST',duration:['44 min','26 min','1 hr 15 min','1 hr 40 min','21 min','37 min','30 min','53 min','16 min','1 hr 7 min','23 min','12 min'][i],description:i<2?'Sustained packet loss on the primary uplink is interrupting subscriber connectivity. Backup routing is active, but capacity is constrained.':'Elevated latency and intermittent packet loss detected during peak utilization. Subscriber connections remain active with reduced performance.'}}:{})}));
 export const format=(n:number)=>n.toLocaleString('en-US');
 export const snapshot='Dec 11, 2026 · 14:32 EST';
-export function history(node: NetworkNode, range: string) {
-  const windowMinutes = range === '1h' ? 60 : range === '24h' ? 1440 : 10080;
+export type HistoryPoint = { minutesAgo: number; latency: number; loss: number };
+const timelines = new Map<string, HistoryPoint[]>();
+/** One minute-resolution timeline; every range is a subset ending at the snapshot. */
+export function timeline(node: NetworkNode): HistoryPoint[] {
+  const cached = timelines.get(node.id);
+  if (cached) return cached;
+  const seed = Number(node.id.slice(3));
   const start = node.incident ? Number(node.incident.start.slice(0, 2)) * 60 + Number(node.incident.start.slice(3, 5)) : 872;
   const duration = 872 - start;
-  const values = Array.from({ length: 24 }, (_, i) => {
-    const minutesAgo = (23 - i) / 23 * windowMinutes;
+  const points = Array.from({ length: 10081 }, (_, index) => {
+    const minutesAgo = 10080 - index;
+    const hour = ((872 - minutesAgo) % 1440 + 1440) % 1440 / 60;
+    const daily = Math.exp(-(((hour - 19) / 3) ** 2));
+    const noise = Math.sin(index * .19 + seed) * 1.4 + Math.sin(index * .047 + seed) * .8;
+    const prior = node.incident ? Math.exp(-(((minutesAgo - (2700 + seed * 12)) / 80) ** 2)) : 0;
+    const recent = node.incident && minutesAgo <= duration ? Math.min(1, (duration - minutesAgo) / 8) : 0;
     const baseline = node.incident ? 12 : node.latency;
-    const variation = Math.sin(i * 1.7 + Number(node.id.slice(3))) * 2;
-    const escalation = node.incident && minutesAgo < duration ? (node.latency - baseline) * (0.55 + 0.45 * (1 - minutesAgo / duration)) : 0;
-    return Math.max(1, Math.round(baseline + variation + escalation));
+    const latency = Math.max(1, baseline + daily * (node.incident ? 18 : 7) + prior * 35 + noise + recent * (node.latency - baseline));
+    const loss = Math.max(0, .03 + daily * .18 + prior * 1.2 + Math.abs(noise) * .015 + recent * (node.loss - .03));
+    return { minutesAgo, latency: Number(latency.toFixed(2)), loss: Number(loss.toFixed(3)) };
   });
-  values[23] = node.latency;
-  return values;
+  points[points.length - 1] = { minutesAgo: 0, latency: node.latency, loss: node.loss };
+  timelines.set(node.id, points);
+  return points;
 }
+export function periodHistory(node: NetworkNode, range: string) {
+  const minutes = range === '1h' ? 60 : range === '24h' ? 1440 : 10080;
+  return timeline(node).slice(-minutes - 1);
+}
+export function periodStats(node: NetworkNode, range: string) {
+  const values = periodHistory(node, range);
+  return { averageLatency: values.reduce((s, p) => s + p.latency, 0) / values.length, peakLatency: Math.max(...values.map(p => p.latency)), averageLoss: values.reduce((s, p) => s + p.loss, 0) / values.length };
+}
+/** Retain extrema from each bucket so short incidents remain visible at long ranges. */
+export function chartHistory(node: NetworkNode, range: string, metric: 'latency' | 'loss' = 'latency') {
+  const values = periodHistory(node, range);
+  const stride = Math.max(1, Math.ceil(values.length / 90));
+  const sampled: HistoryPoint[] = [values[0]];
+  for (let i = 1; i < values.length - 1; i += stride) {
+    const bucket = values.slice(i, Math.min(i + stride, values.length - 1));
+    const min = bucket.reduce((a, b) => a[metric] < b[metric] ? a : b);
+    const max = bucket.reduce((a, b) => a[metric] > b[metric] ? a : b);
+    sampled.push(...(min === max ? [min] : [min, max].sort((a, b) => b.minutesAgo - a.minutesAgo)));
+  }
+  sampled.push(values[values.length - 1]);
+  return sampled;
+}
+export function history(node: NetworkNode, range: string) { return chartHistory(node, range).map(p => p.latency); }

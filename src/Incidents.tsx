@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Columns3, MapPin, Network, Search, SlidersHorizontal, X } from 'lucide-react';
 import { format, nodes, type NetworkNode } from './data';
 import { Menu, StatusBadge, useSavedState } from './ui';
-import { Sparkline, rangeLabel } from './charts';
+import { Sparkline, HistoryRange } from './charts';
 import { columns, defaultColumns, diagnostics, matches, normalize, sortNodes, type Column, type Sort } from './incident-model';
 
 function Highlight({ text, query }: { text: string; query: string }) {
@@ -21,7 +21,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
 function validColumns(value: unknown): value is Column[] {
   return Array.isArray(value) && value.includes('id') && value.includes('status') && new Set(value).size === value.length && value.every(v => columns.some(c => c.value === v));
 }
-export function Incidents({ selected, onSelect, range }: { selected: NetworkNode | null; onSelect: (n: NetworkNode) => void; range: string }) {
+export function Incidents({ selected, onSelect, range, onRangeChange }: { selected: NetworkNode | null; onSelect: (n: NetworkNode) => void; range: string; onRangeChange: (value: string) => void }) {
   const [query, setQuery] = useState('');
   const [severities, setSeverities] = useState<string[]>([]);
   const [locations, setLocations] = useState<string[]>([]);
@@ -69,7 +69,7 @@ export function Incidents({ selected, onSelect, range }: { selected: NetworkNode
     }
   }
   return <section className="card incidents" aria-labelledby="incidents-title">
-    <div className="section-heading"><h2 id="incidents-title">Incidents requiring attention <span className="count">{incidents.length}</span></h2><span className="table-range">Trends · {rangeLabel(range).toLowerCase()}</span></div>
+    <div className="section-heading"><h2 id="incidents-title">Incidents requiring attention <span className="count">{incidents.length}</span></h2><div className="chart-controls"><span>Latency trends</span><HistoryRange range={range} onChange={onRangeChange} /></div></div>
     <div className="incident-toolbar" id="tour-filters">
       <div className="search-field"><Search size={17} /><input aria-label="Search nodes and locations" placeholder="Search node or location…" value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} />{query && <button aria-label="Clear search" onClick={() => setQuery('')}><X size={15} /></button>}</div>
       <div className="toolbar-menus">

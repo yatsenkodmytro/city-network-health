@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 const load = async path => import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'));
-const { nodes, history } = await load('../src/data.ts');
+const { nodes, history, periodHistory, periodStats } = await load('../src/data.ts');
 const { matches, sortNodes, diagnostics } = await load('../src/incident-model.ts');
 const incidents = nodes.filter(n => n.incident);
 
@@ -42,4 +42,21 @@ test('pagination has two complete, disjoint pages at the default size', () => {
   assert.equal(ordered.slice(0,10).length,10);
   assert.equal(ordered.slice(10,20).length,2);
   assert.equal(new Set(ordered.map(n=>n.id)).size,12);
+});
+
+test('history windows are exact subsets and period statistics match their samples', () => {
+ for (const node of nodes) {
+  const week=periodHistory(node,'7d'), day=periodHistory(node,'24h'), hour=periodHistory(node,'1h');
+  assert.deepEqual(day,week.slice(-1441));
+  assert.deepEqual(hour,day.slice(-61));
+  assert.equal(week.at(-1).latency,node.latency);
+  assert.equal(week.at(-1).loss,node.loss);
+  for(const range of ['1h','24h','7d']) {
+   const rows=periodHistory(node,range), stats=periodStats(node,range);
+   assert.equal(stats.peakLatency,Math.max(...rows.map(p=>p.latency)));
+   assert.equal(stats.averageLoss,rows.reduce((s,p)=>s+p.loss,0)/rows.length);
+   assert.ok(stats.averageLatency<=stats.peakLatency);
+  }
+ }
+ assert.notEqual(periodStats(nodes[0],'1h').averageLatency,periodStats(nodes[0],'24h').averageLatency);
 });

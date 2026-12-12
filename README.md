@@ -2,7 +2,7 @@
 
 [Open the dashboard](https://yatsenkodmytro.github.io/city-network-health/)
 
-A responsive broadband operations prototype built with React 19, TypeScript, Vite, Tailwind CSS 4, Lucide, and MapLibre GL JS. The single screen represents a fictional Brooklyn network; one workspace Demo badge identifies the environment without repeating disclaimers throughout the interface.
+A responsive broadband operations prototype built with React 19, TypeScript, Vite, Tailwind CSS 4, Lucide, and MapLibre GL JS. The single screen represents a fictional Brooklyn network; one footer disclosure identifies simulated data.
 
 ## Local development
 
@@ -21,13 +21,13 @@ Alternatively, use `npm install`, `npm run dev`, `npm test`, and `npm run build`
 ## Interactions
 
 - Sidebar buttons have hover, focus, pressed, and selected states. They intentionally change selection without navigating: this is a one-screen prototype.
-- The real map supports pan, zoom, resetting the extent, selecting any of 18 nodes, and focusing North Brooklyn. Selecting an incident reveals the same node and diagnostic drawer. Map selection reveals the matching incident if it was hidden by filters or pagination; closing the drawer retains selection.
+- The real map supports pan, zoom, resetting the extent, selecting any of 18 nodes, and fitting all monitored nodes. Selecting an incident reveals the same node and diagnostic drawer. Map selection reveals the matching incident if it was hidden by filters or pagination; closing the drawer retains selection.
 - All dropdowns use a shared styled menu with arrow-key navigation, Home/End, Enter/Space selection, Escape dismissal, outside-click dismissal, and radio/checkbox semantics.
 - Search matches IDs and neighborhoods as you type, ignores case, spaces and punctuation, combines multiple query terms, and highlights matches. Search is scoped to incidents, not healthy nodes.
 - Multiple severity and location filters combine with search. Values within a filter use OR; filter groups use AND. Applied chips can be removed individually, or reset together. No-results messaging provides recovery.
 - Every visible table column is sortable. The default is severity (critical first), then affected subscriber count descending. Only the sorted header shows an arrow; screen readers receive aria-sort. The table scrolls horizontally on every breakpoint with the Node column pinned.
 - The Columns menu saves preferences locally. Node and Severity remain visible. Optional columns include packet loss, utilization, total subscribers, and incident start. Reset restores seven prioritized columns: Node (including location), Severity, Affected, Duration, Packet loss, Latency, and Utilization.
-- Latency sparklines follow the selected history range (1 hour / 24 hours / 7 days). History ends at each node's current metric and rises after the associated incident starts. The same range applies to latency and loss charts in the drawer; current KPIs remain the fixed snapshot.
+- Latency sparklines follow the selected history range (1 hour / 24 hours / 7 days). Ranges are subsets of one deterministic minute-resolution timeline with daily traffic peaks, earlier disruptions, and the current incident. Latency and packet loss end at current readings. Synchronized controls in the table header and node drawer update latency/loss charts and period average latency, peak latency, and average packet loss; current KPIs remain the fixed snapshot.
 - Node details include affected share, target comparisons, latency/loss charts, uplink utilization and capacity, failover status, 30-day node uptime, incident priority, a suggested next action, and event timeline. Healthy nodes receive a health assessment.
 - Light theme is the first-visit default; an explicit light/dark choice is saved. Map styles, charts, menus, statuses, and the modal use the selected palette.
 
@@ -65,3 +65,5 @@ Browser validation covers desktop, tablet and mobile layouts, keyboard menus, se
 - A dismissible three-step first-visit tour explains the map, filtering/sorting, and columns. Replay using the help icon.
 - Node insights separate observed changes, subscriber impact, and checks to investigate. No AI service is connected.
 - Mobile uses a navigation drawer and a sticky header that hides on downward scrolling and returns on upward scrolling. Keyboard focus, open navigation, and the tour keep it visible. Reduced-motion preferences are respected.
+
+Node details slide in over 240 ms and close over 180 ms, with a fading backdrop; reduced-motion users receive immediate transitions. The map fits all monitored nodes initially and on reset.
