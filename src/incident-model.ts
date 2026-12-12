@@ -17,7 +17,7 @@ export function diagnostics(node: NetworkNode) {
   const index = Number(node.id.slice(3));
   const utilization = node.status === 'critical' ? (node.id === 'BK-042' ? 94 : 91) : node.status === 'degraded' ? (node.id === 'BK-017' ? 83 : 78) : 35 + index % 27;
   const start = node.incident ? Number(node.incident.start.slice(0, 2)) * 60 + Number(node.incident.start.slice(3, 5)) : 14 * 60 + 32;
-  return { utilization, duration: 14 * 60 + 32 - start, start, throughput: utilization / 10, capacity: 10, impact: node.affected / node.subscribers * 100, failover: node.status === 'critical' ? 'Active · capacity constrained' : 'Standby · ready', uptime: node.status === 'critical' ? 99.1 : node.status === 'degraded' ? 99.7 : 99.99 };
+  return { utilization, duration: node.incident?.startedAt ? Math.floor((Date.parse(node.updated) - Date.parse(node.incident.startedAt)) / 60000) : 14 * 60 + 32 - start, start, throughput: utilization / 10, capacity: 10, impact: node.affected / node.subscribers * 100, failover: node.status === 'critical' ? 'Active · capacity constrained' : 'Standby · ready', uptime: node.status === 'critical' ? 99.1 : node.status === 'degraded' ? 99.7 : 99.99 };
 }
 export function sortNodes(nodes: NetworkNode[], sort: Sort) {
   const value = (n: NetworkNode): string | number => {

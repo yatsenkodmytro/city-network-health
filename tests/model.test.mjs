@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 const load = async path => import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'));
-const { nodes, history, periodHistory, periodStats } = await load('../src/data.ts');
+const { nodes, history, periodHistory, periodStats, createSnapshot, advanceSnapshot } = await load('../src/data.ts');
 const { matches, sortNodes, diagnostics } = await load('../src/incident-model.ts');
 const incidents = nodes.filter(n => n.incident);
 
@@ -59,4 +59,21 @@ test('history windows are exact subsets and period statistics match their sample
   }
  }
  assert.notEqual(periodStats(nodes[0],'1h').averageLatency,periodStats(nodes[0],'24h').averageLatency);
+});
+
+test('simulated refresh advances consistent current readings and history', () => {
+ const now=Date.parse('2026-12-12T12:00:00Z');
+ const initial=createSnapshot(now), next=advanceSnapshot(initial,now+60000);
+ assert.equal(next.length,initial.length);
+ assert.notEqual(next[0].latency,initial[0].latency);
+ for(let i=0;i<next.length;i++) {
+  const n=next[i], before=initial[i];
+  assert.equal(Date.parse(n.updated)-Date.parse(before.updated),60000);
+  assert.equal(n.id,before.id);assert.equal(n.status,before.status);
+  assert.ok(n.affected<=n.subscribers);
+  assert.equal(periodHistory(n,'1h').at(-1).latency,n.latency);
+  assert.equal(periodHistory(n,'1h').at(-1).loss,n.loss);
+  assert.equal(periodHistory(n,'1h').at(-2).latency,before.latency);
+  if(n.incident)assert.equal(diagnostics(n).duration,diagnostics(before).duration+1);
+ }
 });

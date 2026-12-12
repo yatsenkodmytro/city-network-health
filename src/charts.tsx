@@ -1,6 +1,5 @@
-import { Clock } from 'lucide-react';
 import { Menu } from './ui';
-import { chartHistory, type NetworkNode } from './data';
+import { chartHistory, displayTime, type NetworkNode } from './data';
 export const rangeLabel = (range: string) => range === '1h' ? 'Last hour' : range === '24h' ? 'Last 24 hours' : 'Last 7 days';
 export function Sparkline({ node, range }: { node: NetworkNode; range: string }) {
   const points = chartHistory(node, range);
@@ -15,9 +14,9 @@ export function PerformanceChart({ node, range, metric = 'latency' }: { node: Ne
   const max = Math.max(threshold * 1.3, ...values) * 1.2;
   const y = (v: number) => 110 - v / max * 96;
   const points = values.map((v, i) => `${(1 - samples[i].minutesAgo / samples[0].minutesAgo) * 300},${y(v)}`).join(' ');
-  return <div className="chart"><div className="chart-heading"><b>{metric === 'loss' ? 'Packet loss' : 'Latency'}</b><span>{rangeLabel(range)}</span></div><svg viewBox="-4 0 316 130" role="img" aria-label={`${metric === 'loss' ? 'Packet loss' : 'Latency'} history for ${node.id}. Current ${values[values.length - 1]} ${metric === 'loss' ? 'percent' : 'milliseconds'}, target below ${threshold}.`}><path d="M0 20H300 M0 65H300 M0 110H300" className="chart-grid" fill="none" /><polygon points={`0,110 ${points} 300,110`} className="chart-fill" /><path d={`M0 ${y(threshold)}H300`} className="chart-threshold" strokeDasharray="4 4" /><polyline points={points} fill="none" className="chart-line" strokeWidth="2.5" strokeLinejoin="round" /><text x="300" y={Math.max(12, y(threshold) - 5)} textAnchor="end" className="chart-target">Target {threshold}{metric === 'loss' ? '%' : ' ms'}</text></svg><div className="chart-axis"><span>{range === '1h' ? '13:32' : range === '24h' ? 'Yesterday' : 'Dec 4'}</span><span>14:32 EST</span></div></div>;
+  return <div className="chart"><div className="chart-heading"><b>{metric === 'loss' ? 'Packet loss' : 'Latency'}</b><span>{rangeLabel(range)}</span></div><svg viewBox="-4 0 316 130" role="img" aria-label={`${metric === 'loss' ? 'Packet loss' : 'Latency'} history for ${node.id}. Current ${values[values.length - 1]} ${metric === 'loss' ? 'percent' : 'milliseconds'}, target below ${threshold}.`}><path d="M0 20H300 M0 65H300 M0 110H300" className="chart-grid" fill="none" /><polygon points={`0,110 ${points} 300,110`} className="chart-fill" /><path d={`M0 ${y(threshold)}H300`} className="chart-threshold" strokeDasharray="4 4" /><polyline points={points} fill="none" className="chart-line" strokeWidth="2.5" strokeLinejoin="round" /><text x="300" y={Math.max(12, y(threshold) - 5)} textAnchor="end" className="chart-target">Target {threshold}{metric === 'loss' ? '%' : ' ms'}</text></svg><div className="chart-axis"><span>{displayTime(new Date(Date.parse(node.updated) - (range === '1h' ? 60 : range === '24h' ? 1440 : 10080) * 60000).toISOString(), range !== '1h')}</span><span>{displayTime(node.updated)}</span></div></div>;
 }
 
 export function HistoryRange({ range, onChange }: { range: string; onChange: (value: string) => void }) {
-  return <Menu title="Chart time range" label={rangeLabel(range)} icon={<Clock size={16} />} options={[{ value: '1h', label: 'Last hour' }, { value: '24h', label: 'Last 24 hours' }, { value: '7d', label: 'Last 7 days' }]} selected={[range]} onChange={onChange} align="right" />;
+  return <Menu variant="text" title="Chart time range" label={rangeLabel(range)} options={[{ value: '1h', label: 'Last hour' }, { value: '24h', label: 'Last 24 hours' }, { value: '7d', label: 'Last 7 days' }]} selected={[range]} onChange={onChange} align="right" />;
 }

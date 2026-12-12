@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Columns3, MapPin, Network, Search, SlidersHorizontal, X } from 'lucide-react';
-import { format, nodes, type NetworkNode } from './data';
+import { format, type NetworkNode } from './data';
 import { Menu, StatusBadge, useSavedState } from './ui';
 import { Sparkline, HistoryRange } from './charts';
 import { columns, defaultColumns, diagnostics, matches, normalize, sortNodes, type Column, type Sort } from './incident-model';
@@ -21,7 +21,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
 function validColumns(value: unknown): value is Column[] {
   return Array.isArray(value) && value.includes('id') && value.includes('status') && new Set(value).size === value.length && value.every(v => columns.some(c => c.value === v));
 }
-export function Incidents({ selected, onSelect, range, onRangeChange }: { selected: NetworkNode | null; onSelect: (n: NetworkNode) => void; range: string; onRangeChange: (value: string) => void }) {
+export function Incidents({ selected, onSelect, range, onRangeChange, nodes }: { nodes: NetworkNode[]; selected: NetworkNode | null; onSelect: (n: NetworkNode) => void; range: string; onRangeChange: (value: string) => void }) {
   const [query, setQuery] = useState('');
   const [severities, setSeverities] = useState<string[]>([]);
   const [locations, setLocations] = useState<string[]>([]);

@@ -8,12 +8,12 @@ export function StatusBadge({ status }: { status: Status }) {
 }
 export interface MenuOption { value: string; label: string; disabled?: boolean }
 interface MenuProps {
-  iconOnly?: boolean; label: string; title: string; icon?: ReactNode; options: MenuOption[];
+  variant?: 'default' | 'text'; iconOnly?: boolean; label: string; title: string; icon?: ReactNode; options: MenuOption[];
   selected: string[]; onChange: (value: string) => void; multiple?: boolean;
   align?: 'left' | 'right'; footer?: { label: string; onClick: () => void };
 }
 /** A menu button with roving keyboard focus, outside dismissal, and radio/checkbox items. */
-export function Menu({ label, title, icon, options, selected, onChange, multiple, align = 'left', footer, iconOnly }: MenuProps) {
+export function Menu({ label, title, icon, options, selected, onChange, multiple, align = 'left', footer, iconOnly, variant = 'default' }: MenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -30,7 +30,7 @@ export function Menu({ label, title, icon, options, selected, onChange, multiple
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
   return <div className={`menu-root ${align}`} ref={root} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
-    <button ref={trigger} className={`menu-trigger ${open ? 'is-open' : ''}`} title={title} aria-label={title} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} onKeyDown={e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); } }}>{icon}{!iconOnly && <><span>{label}</span><ChevronDown size={15} /></>}</button>
+    <button ref={trigger} className={`menu-trigger ${variant === 'text' ? 'menu-text' : ''} ${open ? 'is-open' : ''}`} title={title} aria-label={title} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} onKeyDown={e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); } }}>{icon}{!iconOnly && <><span>{label}</span><ChevronDown size={15} /></>}</button>
     {open && <div id={id} ref={panel} role="menu" aria-label={title} className="menu-panel" onKeyDown={e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
       const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)')];
